@@ -1,0 +1,6 @@
+{
+  "name": "Pustakalya",
+  "description": "Premium, calm, and distraction-free book reading application with support for imported EPUB, PDF, and text books, double-page reading, progress tracking, and customizable typography.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

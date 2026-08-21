@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-serif-reading: "Newsreader", "Lora", Georgia, serif;
+    --font-editorial: "Playfair Display", Georgia, serif;
+    --font-mono: "JetBrains Mono", monospace;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    color: #242320;
+    background-color: #FAF9F5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom book paper spine and realistic page shadows */
+.book-shadow {
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.08),
+    0 24px 48px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.book-spread-shadow {
+  box-shadow: 
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    0 20px 48px -10px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Realistic 3D spine and gutter depth gradients */
+.book-gutter-left {
+  background: linear-gradient(to right, 
+    rgba(0, 0, 0, 0.08) 0%, 
+    rgba(0, 0, 0, 0.03) 5%, 
+    rgba(0, 0, 0, 0.008) 12%, 
+    transparent 25%
+  );
+}
+
+.book-gutter-right {
+  background: linear-gradient(to left, 
+    rgba(0, 0, 0, 0.08) 0%, 
+    rgba(0, 0, 0, 0.03) 5%, 
+    rgba(0, 0, 0, 0.008) 12%, 
+    transparent 25%
+  );
+}
+
+.book-spine-crease {
+  box-shadow: 
+    inset 0 0 18px rgba(0, 0, 0, 0.12),
+    inset 0 0 3px rgba(0, 0, 0, 0.2);
+}
+
+.book-page-stack-left {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.04) 0px,
+    rgba(0, 0, 0, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.book-page-stack-right {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.04) 0px,
+    rgba(0, 0, 0, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Realistic Book Paragraph Styles */
+.book-indent-para:not(:first-of-type) {
+  text-indent: 1.85em;
+  margin-bottom: 0.15em;
+}
+
+.book-indent-para:first-of-type {
+  text-indent: 0;
+  margin-bottom: 0.25em;
+}
+
+/* Dog-ear corner fold effect */
+.dog-ear-corner {
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Typography styles */
+.font-reading {
+  font-family: var(--font-serif-reading);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.drop-cap::first-letter {
+  font-size: 3.25em;
+  float: left;
+  line-height: 0.85;
+  margin-right: 0.12em;
+  margin-top: 0.05em;
+  font-family: var(--font-editorial);
+  color: #5E6AD2;
+}
+
+/* Hide scrollbar for carousel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
