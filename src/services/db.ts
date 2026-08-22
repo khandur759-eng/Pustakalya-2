@@ -18,7 +18,7 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   brightness: 100,
   showDropCap: true,
   paragraphStyle: 'indent',
-  pageTurnSound: true,
+  pageTurnSound: false,
   autoHideControls: true,
 };
 

@@ -455,8 +455,10 @@ export const ReaderView: React.FC = () => {
                 rightPageContent={rightContent}
                 rightPageNumber={rightPageNum}
                 totalPages={totalPages}
+                pages={activeBookPages}
                 settings={readerSettings}
                 turnDirection={turnDirection}
+                onPageChange={handleJumpToPage}
                 onTextSelect={setSelectedText}
                 isBookmarked={!!currentBookmark}
                 onToggleBookmark={handleToggleBookmark}
@@ -467,8 +469,10 @@ export const ReaderView: React.FC = () => {
                 pageContent={leftContent}
                 pageNumber={currentPage}
                 totalPages={totalPages}
+                pages={activeBookPages}
                 settings={readerSettings}
                 turnDirection={turnDirection}
+                onPageChange={handleJumpToPage}
                 onTextSelect={setSelectedText}
                 isBookmarked={!!currentBookmark}
                 onToggleBookmark={handleToggleBookmark}

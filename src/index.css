@@ -95,6 +95,30 @@
   clip-path: polygon(0 0, 100% 100%, 0 100%);
 }
 
+/* StPageFlip realistic physical book layout & canvas styling */
+.st-page-flip-book {
+  background-color: transparent !important;
+  perspective: 2500px;
+}
+
+.st-book-page {
+  background-color: #FAF7EE;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+}
+
+.page-cover {
+  cursor: grab;
+  user-select: none;
+}
+
+.page-cover:active {
+  cursor: grabbing;
+}
+
+.page-endpaper {
+  background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.06) 100%);
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
