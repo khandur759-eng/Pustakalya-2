@@ -8,6 +8,47 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      (function() {
+        if (typeof globalThis.Iterator === 'undefined') {
+          var IteratorConstructor = function Iterator() {};
+          var iteratorProto = {};
+          try {
+            var arrayIteratorProto = Object.getPrototypeOf([][Symbol.iterator]());
+            iteratorProto = Object.getPrototypeOf(arrayIteratorProto) || {};
+          } catch (e) {
+            iteratorProto = {};
+          }
+          IteratorConstructor.prototype = iteratorProto;
+          globalThis.Iterator = IteratorConstructor;
+        }
+        if (typeof globalThis.Iterator.prototype.join !== 'function') {
+          try {
+            globalThis.Iterator.prototype.join = function(separator) {
+              var sep = separator !== undefined ? String(separator) : ',';
+              var result = '';
+              var first = true;
+              for (var item of this) {
+                if (!first) result += sep;
+                result += item;
+                first = false;
+              }
+              return result;
+            };
+          } catch(e) {}
+        }
+        if (typeof Promise.withResolvers !== 'function') {
+          Promise.withResolvers = function() {
+            var resolve, reject;
+            var promise = new Promise(function(res, rej) {
+              resolve = res;
+              reject = rej;
+            });
+            return { promise: promise, resolve: resolve, reject: reject };
+          };
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#FAF9F5] text-[#242320] antialiased selection:bg-[#5E6AD2]/15 selection:text-[#5E6AD2]">
     <div id="root"></div>

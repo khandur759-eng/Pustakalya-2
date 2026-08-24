@@ -1,26 +1,74 @@
 import { Book } from '../types/book';
 
-// Helper to paginate text cleanly into pages of ~220-280 words
-export function splitTextIntoPages(fullText: string, wordsPerPage: number = 240): string[] {
-  const paragraphs = fullText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+// Robust pagination that splits text into natural, balanced reading pages of ~200-260 words
+export function splitTextIntoPages(fullText: string, wordsPerPage: number = 220): string[] {
+  if (!fullText || fullText.trim().length === 0) {
+    return [''];
+  }
+
+  // 1. Normalize line endings
+  const normalized = fullText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  // 2. Identify initial block elements (double newlines or single newlines if no double newlines exist)
+  let rawBlocks = normalized.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  
+  if (rawBlocks.length <= 1 && normalized.includes('\n')) {
+    // If text only used single newlines, split on single newlines
+    rawBlocks = normalized.split(/\n+/).map(b => b.trim()).filter(Boolean);
+  }
+
+  // 3. Decompose oversized paragraphs into smaller sentence-level chunks
+  const balancedBlocks: string[] = [];
+
+  for (const block of rawBlocks) {
+    const blockWords = block.split(/\s+/).filter(Boolean);
+    
+    if (blockWords.length <= wordsPerPage) {
+      balancedBlocks.push(block);
+    } else {
+      // Split large block at sentence boundaries (. ! ?)
+      const sentences = block.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [block];
+      let currentSubPara = '';
+      let currentSubWords = 0;
+
+      for (const sentence of sentences) {
+        const sWords = sentence.split(/\s+/).filter(Boolean).length;
+        if (currentSubWords + sWords > wordsPerPage * 0.7 && currentSubWords > 0) {
+          balancedBlocks.push(currentSubPara.trim());
+          currentSubPara = sentence;
+          currentSubWords = sWords;
+        } else {
+          currentSubPara += (currentSubPara ? ' ' : '') + sentence;
+          currentSubWords += sWords;
+        }
+      }
+
+      if (currentSubPara.trim()) {
+        balancedBlocks.push(currentSubPara.trim());
+      }
+    }
+  }
+
+  // 4. Assemble blocks into nicely proportioned pages
   const pages: string[] = [];
-  let currentPageParagraphs: string[] = [];
+  let currentPageBlocks: string[] = [];
   let currentWordCount = 0;
 
-  for (const para of paragraphs) {
-    const wordCount = para.split(/\s+/).length;
-    if (currentWordCount + wordCount > wordsPerPage && currentPageParagraphs.length > 0) {
-      pages.push(currentPageParagraphs.join('\n\n'));
-      currentPageParagraphs = [para];
+  for (const block of balancedBlocks) {
+    const wordCount = block.split(/\s+/).filter(Boolean).length;
+
+    if (currentWordCount + wordCount > wordsPerPage && currentPageBlocks.length > 0) {
+      pages.push(currentPageBlocks.join('\n\n'));
+      currentPageBlocks = [block];
       currentWordCount = wordCount;
     } else {
-      currentPageParagraphs.push(para);
+      currentPageBlocks.push(block);
       currentWordCount += wordCount;
     }
   }
 
-  if (currentPageParagraphs.length > 0) {
-    pages.push(currentPageParagraphs.join('\n\n'));
+  if (currentPageBlocks.length > 0) {
+    pages.push(currentPageBlocks.join('\n\n'));
   }
 
   return pages.length > 0 ? pages : [fullText];

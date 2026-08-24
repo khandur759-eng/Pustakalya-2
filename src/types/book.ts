@@ -7,12 +7,31 @@ export interface Chapter {
   content?: string;
 }
 
+export type RibbonColor = 'crimson' | 'navy' | 'emerald' | 'gold';
+
+export interface DrawingStroke {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+  tool: 'pen' | 'highlighter' | 'pencil';
+  opacity?: number;
+}
+
+export interface PageAnnotation {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  strokes: DrawingStroke[];
+  createdAt: string;
+}
+
 export interface Bookmark {
   id: string;
   bookId: string;
   pageNumber: number;
   chapterTitle?: string;
   note?: string;
+  ribbonColor?: RibbonColor;
   createdAt: string;
 }
 
@@ -46,6 +65,7 @@ export interface Book {
   pagesContent?: string[]; // Array of page texts for custom pagination
   bookmarks: Bookmark[];
   highlights: Highlight[];
+  annotations?: PageAnnotation[];
   fileSize?: string;
   rating?: number;
 }

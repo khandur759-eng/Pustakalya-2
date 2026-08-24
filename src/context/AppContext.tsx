@@ -3,10 +3,13 @@ import {
   Book,
   Bookmark,
   Collection,
+  DrawingStroke,
   Highlight,
+  PageAnnotation,
   ReaderSettings,
   ReadingQuote,
   ReadingStats,
+  RibbonColor,
 } from '../types/book';
 import {
   DEFAULT_READER_SETTINGS,
@@ -60,10 +63,12 @@ interface AppContextType {
   closeReader: () => void;
   updateBookProgress: (bookId: string, page: number) => void;
   toggleFavorite: (bookId: string) => void;
-  addBookmark: (bookId: string, page: number, note?: string) => void;
+  addBookmark: (bookId: string, page: number, note?: string, ribbonColor?: RibbonColor) => void;
   removeBookmark: (bookmarkId: string) => void;
   addHighlight: (bookId: string, page: number, text: string, color: Highlight['color'], note?: string) => void;
   removeHighlight: (highlightId: string) => void;
+  savePageAnnotation: (bookId: string, page: number, strokes: DrawingStroke[]) => void;
+  deletePageAnnotation: (bookId: string, page: number) => void;
 
   // Collections
   collections: Collection[];
@@ -271,7 +276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
-  const addBookmark = useCallback((bookId: string, page: number, note?: string) => {
+  const addBookmark = useCallback((bookId: string, page: number, note?: string, ribbonColor?: RibbonColor) => {
     const target = books.find(b => b.id === bookId);
     if (!target) return;
 
@@ -286,6 +291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pageNumber: page,
       chapterTitle: currentChapter,
       note: note || `Bookmark at page ${page}`,
+      ribbonColor: ribbonColor || 'crimson',
       createdAt: new Date().toISOString(),
     };
 
@@ -313,6 +319,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return {
         ...prev,
         bookmarks: prev.bookmarks.filter(bm => bm.id !== bookmarkId),
+      };
+    });
+  }, []);
+
+  const savePageAnnotation = useCallback((bookId: string, page: number, strokes: DrawingStroke[]) => {
+    const newAnnotation: PageAnnotation = {
+      id: `ann-${bookId}-${page}-${Date.now()}`,
+      bookId,
+      pageNumber: page,
+      strokes,
+      createdAt: new Date().toISOString(),
+    };
+
+    setBooks(prev =>
+      prev.map(b => {
+        if (b.id !== bookId) return b;
+        const existing = (b.annotations || []).filter(a => a.pageNumber !== page);
+        return {
+          ...b,
+          annotations: strokes.length > 0 ? [...existing, newAnnotation] : existing,
+        };
+      })
+    );
+
+    setActiveBook(prev => {
+      if (!prev || prev.id !== bookId) return prev;
+      const existing = (prev.annotations || []).filter(a => a.pageNumber !== page);
+      return {
+        ...prev,
+        annotations: strokes.length > 0 ? [...existing, newAnnotation] : existing,
+      };
+    });
+  }, []);
+
+  const deletePageAnnotation = useCallback((bookId: string, page: number) => {
+    setBooks(prev =>
+      prev.map(b => {
+        if (b.id !== bookId) return b;
+        return {
+          ...b,
+          annotations: (b.annotations || []).filter(a => a.pageNumber !== page),
+        };
+      })
+    );
+    setActiveBook(prev => {
+      if (!prev || prev.id !== bookId) return prev;
+      return {
+        ...prev,
+        annotations: (prev.annotations || []).filter(a => a.pageNumber !== page),
       };
     });
   }, []);
@@ -467,6 +522,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         removeBookmark,
         addHighlight,
         removeHighlight,
+        savePageAnnotation,
+        deletePageAnnotation,
         collections,
         createCollection,
         deleteCollection,

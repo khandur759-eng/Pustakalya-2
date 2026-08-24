@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { Book, BookFormat, Chapter } from '../types/book';
 import { splitTextIntoPages } from './sampleBooks';
+import { extractTextFromPdf } from './pdfExtractor';
 
 export interface ParseResult {
   book: Book;
@@ -262,73 +263,36 @@ export async function parseTextFile(file: File): Promise<ParseResult> {
   return { book, rawPages };
 }
 
-// Parse PDF files (extract textual content and paginate cleanly)
+// Parse PDF files (extract textual content and paginate cleanly into multi-page books)
 export async function parsePdfFile(file: File): Promise<ParseResult> {
-  const title = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-  const arrayBuffer = await file.arrayBuffer();
-  
-  // Extract text from PDF buffer using basic stream decoder
-  const bytes = new Uint8Array(arrayBuffer);
-  let rawPdfText = '';
-  
-  try {
-    const textDecoder = new TextDecoder('latin1');
-    const pdfString = textDecoder.decode(bytes);
-    
-    // Extract stream blocks containing text or Tj/TJ operators
-    const textMatches = pdfString.match(/\((.*?)\)\s*Tj/g) || [];
-    if (textMatches.length > 0) {
-      const cleanWords = textMatches
-        .map(m => m.replace(/^\(/, '').replace(/\)\s*Tj$/, ''))
-        .filter(w => w.length > 0 && !/^[\x00-\x1F\x7F]+$/.test(w));
-      rawPdfText = cleanWords.join(' ');
-    }
-
-    if (!rawPdfText || rawPdfText.length < 100) {
-      // Fallback: extract printable strings
-      const readableStrings = pdfString.match(/[A-Za-z0-9\s.,;:'"?!-]{8,}/g) || [];
-      rawPdfText = readableStrings.filter(s => !s.includes('obj') && !s.includes('endobj') && !s.includes('stream')).join('\n\n');
-    }
-  } catch (e) {
-    console.warn('PDF stream decode fallback', e);
-  }
-
-  if (!rawPdfText || rawPdfText.length < 50) {
-    rawPdfText = `Document: ${title}\n\nThis PDF document has been successfully imported into your Pustakalya library.\n\nAll reading modes (Single Page, Double Page, Fullscreen, and Themes) are ready for you. You can adjust the typography, bookmark any page, and organize this document into your collections.`;
-  }
-
-  const rawPages = splitTextIntoPages(rawPdfText, 250);
-  const chapters: Chapter[] = [
-    { id: 'c-1', title: 'Beginning', pageNumber: 1 },
-  ];
-  if (rawPages.length > 8) {
-    chapters.push({ id: 'c-2', title: 'Part II', pageNumber: Math.floor(rawPages.length / 2) });
-  }
+  const extracted = await extractTextFromPdf(file);
+  const { title, author, pages, chapters } = extracted;
 
   const bookId = `imported-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  const totalPages = Math.max(1, pages.length);
 
   const book: Book = {
     id: bookId,
     title,
-    author: 'PDF Document',
-    description: `Imported PDF containing ${rawPages.length} pages.`,
+    author: author || 'PDF Document',
+    description: `Imported PDF document with ${totalPages} readable pages.`,
     format: 'pdf',
     coverColor: getRandomCoverColor(),
-    totalPages: rawPages.length,
+    totalPages,
     currentPage: 1,
     progressPercent: 0,
     dateAdded: new Date().toISOString(),
     isFavorite: false,
     isDownloaded: true,
     collections: [],
-    chapters,
+    chapters: chapters.length > 0 ? chapters : [{ id: 'c-1', title: 'Beginning', pageNumber: 1 }],
     bookmarks: [],
     highlights: [],
     fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
     rating: 4.8,
   };
 
-  return { book, rawPages };
+  return { book, rawPages: pages };
 }
 
 // Master dispatch import handler

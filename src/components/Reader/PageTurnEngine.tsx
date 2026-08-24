@@ -343,6 +343,14 @@ export const PageTurnEngine: React.FC<PageTurnEngineProps> = ({
   const leftStackDepth = Math.max(2, Math.min(10, Math.round(progressRatio * 10)));
   const rightStackDepth = Math.max(2, Math.min(10, Math.round((1 - progressRatio) * 10)));
 
+  // Outer casing style per theme
+  const casingStyles = {
+    light: 'bg-[#E6E1D5] border-[#C8C2B3] text-[#2D3748]',
+    sepia: 'bg-[#D8C7AA] border-[#BFA987] text-[#4A3B2C]',
+    dark: 'bg-[#15171C] border-[#2A2E38] text-[#E2E8F0]',
+    oled: 'bg-[#000000] border-[#1C1C20] text-[#FFFFFF]',
+  }[settings.theme];
+
   return (
     <div
       ref={containerRef}
@@ -353,6 +361,19 @@ export const PageTurnEngine: React.FC<PageTurnEngineProps> = ({
       className={`relative w-full select-none touch-pan-y ${className}`}
       style={{ perspective: isDouble ? '2200px' : '1600px' }}
     >
+      {/* Physical Hardcover Backing Frame Casing */}
+      <div 
+        className={`absolute -inset-2 sm:-inset-3.5 md:-inset-4 rounded-[26px] sm:rounded-[32px] ${casingStyles} border shadow-2xl -z-30 transition-colors duration-300 pointer-events-none`}
+        style={{
+          backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.09) 0%, transparent 70%)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+        }}
+      />
+
+      {/* Physical Headband (Woven fabric silk spine ribbon on top & bottom) */}
+      <div className="hidden sm:block absolute -top-2.5 left-1/2 -translate-x-1/2 w-9 h-2.5 rounded-t-sm bg-gradient-to-r from-[#991B1B] via-[#F59E0B] to-[#991B1B] shadow-sm -z-20 pointer-events-none" />
+      <div className="hidden sm:block absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-9 h-2.5 rounded-b-sm bg-gradient-to-r from-[#991B1B] via-[#F59E0B] to-[#991B1B] shadow-sm -z-20 pointer-events-none" />
+
       {/* Invisible Click Zones (15% Left and Right) */}
       <div
         onClick={() => startAnimatedTurn('backward')}

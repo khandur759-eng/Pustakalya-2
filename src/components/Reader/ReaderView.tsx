@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, BookOpen, Eye, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BookOpen, Eye, X, LogOut } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
 import { ReaderHeader } from './ReaderHeader';
@@ -13,8 +13,9 @@ import { TableOfContentsModal } from './TableOfContentsModal';
 import { InBookSearchModal } from './InBookSearchModal';
 import { SpeechPlayer } from './SpeechPlayer';
 import { HighlightPopover } from './HighlightPopover';
+import { ExportAnnotationsModal } from './ExportAnnotationsModal';
 import { KeyboardShortcutsModal } from '../KeyboardShortcutsModal';
-import { Highlight } from '../../types/book';
+import { Highlight, RibbonColor } from '../../types/book';
 import { playPageTurnSound } from '../../utils/audio';
 
 export const ReaderView: React.FC = () => {
@@ -38,6 +39,7 @@ export const ReaderView: React.FC = () => {
   const [isTOCOpen, setIsTOCOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSpeechOpen, setIsSpeechOpen] = useState(false);
+  const [isExportNotesOpen, setIsExportNotesOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -147,9 +149,6 @@ export const ReaderView: React.FC = () => {
     const step = isDoublePage ? 2 : 1;
     const nextPage = Math.min(totalPages, currentPage + step);
     if (nextPage !== currentPage) {
-      if (readerSettings.pageTurnSound !== false) {
-        playPageTurnSound();
-      }
       setTurnDirection('next');
       setTimeout(() => setTurnDirection(null), 320);
       updateBookProgress(activeBook.id, nextPage);
@@ -163,39 +162,48 @@ export const ReaderView: React.FC = () => {
         });
       }
     }
-  }, [isContinuous, isDoublePage, totalPages, currentPage, updateBookProgress, activeBook.id, readerSettings.pageTurnSound]);
+  }, [isContinuous, isDoublePage, totalPages, currentPage, updateBookProgress, activeBook.id]);
 
   const handlePrevPage = useCallback(() => {
     if (isContinuous) return;
     const step = isDoublePage ? 2 : 1;
     const prevPage = Math.max(1, currentPage - step);
     if (prevPage !== currentPage) {
-      if (readerSettings.pageTurnSound !== false) {
-        playPageTurnSound();
-      }
       setTurnDirection('prev');
       setTimeout(() => setTurnDirection(null), 320);
       updateBookProgress(activeBook.id, prevPage);
     }
-  }, [isContinuous, isDoublePage, currentPage, updateBookProgress, activeBook.id, readerSettings.pageTurnSound]);
+  }, [isContinuous, isDoublePage, currentPage, updateBookProgress, activeBook.id]);
 
   const handleJumpToPage = useCallback((pageNum: number) => {
-    if (readerSettings.pageTurnSound !== false) {
-      playPageTurnSound();
-    }
     updateBookProgress(activeBook.id, pageNum);
-  }, [activeBook.id, updateBookProgress, readerSettings.pageTurnSound]);
+  }, [activeBook.id, updateBookProgress]);
 
   // Check if current page is bookmarked
   const currentBookmark = activeBook.bookmarks?.find(
     bm => bm.pageNumber === currentPage || (isDoublePage && bm.pageNumber === rightPageNum)
   );
 
-  const handleToggleBookmark = () => {
+  const handleToggleBookmark = (ribbonColor: RibbonColor = 'crimson') => {
     if (currentBookmark) {
       removeBookmark(currentBookmark.id);
     } else {
-      addBookmark(activeBook.id, currentPage);
+      addBookmark(activeBook.id, currentPage, undefined, ribbonColor);
+    }
+  };
+
+  const handleToggleRibbon = (color: RibbonColor) => {
+    const existing = activeBook.bookmarks?.find(b => b.ribbonColor === color);
+    if (existing) {
+      if (existing.pageNumber === currentPage) {
+        removeBookmark(existing.id);
+      } else {
+        // Move ribbon to current page
+        removeBookmark(existing.id);
+        addBookmark(activeBook.id, currentPage, undefined, color);
+      }
+    } else {
+      addBookmark(activeBook.id, currentPage, undefined, color);
     }
   };
 
@@ -236,18 +244,29 @@ export const ReaderView: React.FC = () => {
         toggleFullscreen();
       } else if (e.key.toLowerCase() === 'z') {
         toggleFocusMode();
+      } else if (e.key.toLowerCase() === 't') {
+        setIsTOCOpen(prev => !prev);
+      } else if (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'a') {
+        setIsSettingsOpen(prev => !prev);
+      } else if (e.key.toLowerCase() === 'v') {
+        setIsSpeechOpen(prev => !prev);
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setIsSearchOpen(true);
       } else if (e.key === 'Escape') {
-        if (isFocusMode) {
-          setIsFocusMode(false);
-        } else if (isFullscreen) {
-          setIsFullscreen(false);
-        }
+        if (isSearchOpen) setIsSearchOpen(false);
+        else if (isTOCOpen) setIsTOCOpen(false);
+        else if (isSettingsOpen) setIsSettingsOpen(false);
+        else if (isShortcutsOpen) setIsShortcutsOpen(false);
+        else if (isExportNotesOpen) setIsExportNotesOpen(false);
+        else if (isFocusMode) setIsFocusMode(false);
+        else if (isFullscreen) setIsFullscreen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNextPage, handlePrevPage, handleToggleBookmark, isFullscreen, isFocusMode, resetHideControlsTimer]);
+  }, [handleNextPage, handlePrevPage, handleToggleBookmark, isFullscreen, isFocusMode, isSearchOpen, isTOCOpen, isSettingsOpen, isShortcutsOpen, isExportNotesOpen, resetHideControlsTimer]);
 
   // Mouse wheel navigation with debounce
   const handleWheel = (e: React.WheelEvent) => {
@@ -267,43 +286,8 @@ export const ReaderView: React.FC = () => {
   };
 
   // Touch swipe gestures with real-time feedback
-  const touchStartX = useRef<number>(0);
-  const touchStartY = useRef<number>(0);
-  const [swipeOffset, setSwipeOffset] = useState<number>(0);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
+  const handleTouchStart = () => {
     resetHideControlsTimer();
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (isContinuous) return;
-    const currentX = e.touches[0].clientX;
-    const diffX = currentX - touchStartX.current;
-    
-    // Resistance at bounds
-    const isAtStart = currentPage <= 1 && diffX > 0;
-    const isAtEnd = currentPage >= totalPages && diffX < 0;
-    const damping = isAtStart || isAtEnd ? 0.08 : 0.28;
-    setSwipeOffset(diffX * damping);
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (isContinuous) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const touchEndY = e.changedTouches[0].clientY;
-    const diffX = touchStartX.current - touchEndX;
-    const diffY = touchStartY.current - touchEndY;
-    setSwipeOffset(0);
-
-    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 42) {
-      if (diffX > 0) {
-        handleNextPage();
-      } else {
-        handlePrevPage();
-      }
-    }
   };
 
   const handleHighlight = (color: Highlight['color'], note?: string) => {
@@ -333,8 +317,6 @@ export const ReaderView: React.FC = () => {
       onMouseMove={resetHideControlsTimer}
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
       className={`min-h-screen w-full flex flex-col justify-between relative transition-colors duration-300 ${themeBackgrounds} overflow-x-hidden select-none`}
     >
       {/* Top Header with smooth slide-in/out */}
@@ -361,27 +343,28 @@ export const ReaderView: React.FC = () => {
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
           isBookmarked={!!currentBookmark}
           onToggleBookmark={handleToggleBookmark}
+          onOpenExportNotes={() => setIsExportNotesOpen(true)}
         />
       </header>
 
-      {/* Focus Mode Exit Floating Pill (Appears when active and user moves mouse) */}
+      {/* Focus Mode Discreet Exit Sign Icon (Small, top-right, low opacity) */}
       <AnimatePresence>
         {isFocusMode && (
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
             transition={{ duration: 0.2 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-auto"
+            className="fixed top-3 right-3 sm:top-4 sm:right-5 z-50 pointer-events-auto"
           >
             <button
+              id="btn-exit-focus-mode"
               onClick={() => setIsFocusMode(false)}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/75 backdrop-blur-md text-white text-xs font-medium border border-white/10 shadow-lg hover:bg-black/90 active:scale-95 transition-all cursor-pointer"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/25 dark:bg-white/15 hover:bg-black/80 dark:hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-md border border-white/10 shadow-xs opacity-35 hover:opacity-100 active:scale-95 transition-all duration-200 cursor-pointer"
+              title="Exit Focus Mode (Esc)"
+              aria-label="Exit Focus Mode"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Focus Mode Active</span>
-              <span className="text-white/60 text-[11px]">• Press Esc or Tap to exit</span>
-              <X className="w-3.5 h-3.5 ml-1 opacity-70" />
+              <LogOut className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2] rotate-180" />
             </button>
           </motion.div>
         )}
@@ -389,26 +372,32 @@ export const ReaderView: React.FC = () => {
 
       {/* Main Reading Stage & Interactive Turn Zones */}
       <main 
-        className={`flex-1 flex items-center justify-center relative w-full px-2 sm:px-4 ${
-          isContinuous ? 'pt-16 sm:pt-20 pb-20' : 'pt-20 sm:pt-22 pb-24 sm:pb-28'
+        className={`flex-1 flex items-center justify-center relative w-full transition-all duration-300 ${
+          isFocusMode
+            ? 'p-0 m-0 w-full min-h-screen py-4 sm:py-6'
+            : isContinuous
+            ? 'px-2 sm:px-4 pt-16 sm:pt-20 pb-20'
+            : 'px-2 sm:px-4 pt-20 sm:pt-22 pb-24 sm:pb-28'
         }`}
       >
         
-        {/* ================= DESKTOP INVISIBLE LEFT TURN ZONE (15% WIDTH) ================= */}
+        {/* ================= DESKTOP SIDE TURN BUTTONS ================= */}
         {!isContinuous && (
           <div 
-            onClick={(e) => {
-              e.stopPropagation();
-              handlePrevPage();
-            }}
-            className={`hidden md:flex absolute left-0 top-0 bottom-0 w-[15%] z-20 items-center justify-start pl-6 group/left cursor-pointer select-none ${
-              currentPage <= 1 ? 'pointer-events-none' : ''
+            className={`hidden md:flex absolute left-0 top-0 bottom-0 w-[12%] z-20 items-center justify-start pl-6 group/left select-none pointer-events-none ${
+              currentPage <= 1 ? 'opacity-0' : ''
             }`}
-            title="Previous Page (Click left or ArrowLeft)"
           >
-            <div className="w-13 h-13 rounded-full bg-white/90 dark:bg-black/80 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-xl flex items-center justify-center text-[#333] dark:text-white opacity-0 group-hover/left:opacity-90 hover:!opacity-100 hover:scale-110 active:scale-95 transition-all duration-200">
-              <ChevronLeft className="w-7 h-7 stroke-[2.5]" />
-            </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrevPage();
+              }}
+              className="w-12 h-12 rounded-full bg-white/90 dark:bg-black/80 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-xl flex items-center justify-center text-[#333] dark:text-white opacity-0 group-hover/left:opacity-90 hover:!opacity-100 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer pointer-events-auto"
+              title="Previous Page (Click or ArrowLeft)"
+            >
+              <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
+            </button>
           </div>
         )}
 
@@ -423,10 +412,9 @@ export const ReaderView: React.FC = () => {
           }}
           className="w-full flex justify-center z-10"
         >
-          {/* Main Book Content with Smooth Touch / Swipe Gesture Drag */}
+          {/* Main Book Content */}
           <div
-            className="w-full transition-transform duration-150 ease-out"
-            style={{ transform: swipeOffset !== 0 ? `translateX(${swipeOffset}px)` : undefined }}
+            className="w-full flex justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             {isLoadingBookPages ? (
@@ -457,11 +445,13 @@ export const ReaderView: React.FC = () => {
                 totalPages={totalPages}
                 pages={activeBookPages}
                 settings={readerSettings}
+                isFocusMode={isFocusMode}
                 turnDirection={turnDirection}
                 onPageChange={handleJumpToPage}
                 onTextSelect={setSelectedText}
                 isBookmarked={!!currentBookmark}
                 onToggleBookmark={handleToggleBookmark}
+                onToggleRibbon={handleToggleRibbon}
               />
             ) : (
               <SinglePageView
@@ -471,31 +461,35 @@ export const ReaderView: React.FC = () => {
                 totalPages={totalPages}
                 pages={activeBookPages}
                 settings={readerSettings}
+                isFocusMode={isFocusMode}
                 turnDirection={turnDirection}
                 onPageChange={handleJumpToPage}
                 onTextSelect={setSelectedText}
                 isBookmarked={!!currentBookmark}
                 onToggleBookmark={handleToggleBookmark}
+                onToggleRibbon={handleToggleRibbon}
               />
             )}
           </div>
         </div>
 
-        {/* ================= DESKTOP INVISIBLE RIGHT TURN ZONE (15% WIDTH) ================= */}
+        {/* ================= DESKTOP RIGHT TURN BUTTON ================= */}
         {!isContinuous && (
           <div 
-            onClick={(e) => {
-              e.stopPropagation();
-              handleNextPage();
-            }}
-            className={`hidden md:flex absolute right-0 top-0 bottom-0 w-[15%] z-20 items-center justify-end pr-6 group/right cursor-pointer select-none ${
-              currentPage >= totalPages ? 'pointer-events-none' : ''
+            className={`hidden md:flex absolute right-0 top-0 bottom-0 w-[12%] z-20 items-center justify-end pr-6 group/right select-none pointer-events-none ${
+              currentPage >= totalPages ? 'opacity-0' : ''
             }`}
-            title="Next Page (Click right, Space, or ArrowRight)"
           >
-            <div className="w-13 h-13 rounded-full bg-white/90 dark:bg-black/80 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-xl flex items-center justify-center text-[#333] dark:text-white opacity-0 group-hover/right:opacity-90 hover:!opacity-100 hover:scale-110 active:scale-95 transition-all duration-200">
-              <ChevronRight className="w-7 h-7 stroke-[2.5]" />
-            </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNextPage();
+              }}
+              className="w-12 h-12 rounded-full bg-white/90 dark:bg-black/80 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-xl flex items-center justify-center text-[#333] dark:text-white opacity-0 group-hover/right:opacity-90 hover:!opacity-100 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer pointer-events-auto"
+              title="Next Page (Click, Space, or ArrowRight)"
+            >
+              <ChevronRight className="w-6 h-6 stroke-[2.5]" />
+            </button>
           </div>
         )}
 
@@ -542,6 +536,12 @@ export const ReaderView: React.FC = () => {
       )}
 
       {/* Modals */}
+      <ExportAnnotationsModal
+        book={activeBook}
+        isOpen={isExportNotesOpen}
+        onClose={() => setIsExportNotesOpen(false)}
+      />
+
       <ReaderSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}

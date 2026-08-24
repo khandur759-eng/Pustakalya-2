@@ -1,6 +1,81 @@
 import React, { useEffect, useRef } from 'react';
-import { ReaderSettings, Book } from '../../types/book';
+import { ReaderSettings, Book, Highlight } from '../../types/book';
 import { Bookmark } from 'lucide-react';
+
+// Helper function to render text with highlighted segments
+function renderHighlightedText(text: string, highlights: Highlight[]) {
+  if (!highlights || highlights.length === 0 || !text) return text;
+  
+  const matches: { start: number; end: number; highlight: Highlight }[] = [];
+  
+  highlights.forEach(h => {
+    if (!h.text) return;
+    const hText = h.text.trim();
+    if (!hText) return;
+    
+    let searchIndex = 0;
+    const lowerText = text.toLowerCase();
+    const lowerHText = hText.toLowerCase();
+    
+    while (searchIndex < text.length) {
+      const idx = lowerText.indexOf(lowerHText, searchIndex);
+      if (idx === -1) break;
+      matches.push({
+        start: idx,
+        end: idx + hText.length,
+        highlight: h,
+      });
+      searchIndex = idx + hText.length;
+    }
+  });
+
+  if (matches.length === 0) return text;
+
+  matches.sort((a, b) => a.start - b.start);
+
+  const nonOverlapping: { start: number; end: number; highlight: Highlight }[] = [];
+  let currentEnd = 0;
+  for (const m of matches) {
+    if (m.start >= currentEnd) {
+      nonOverlapping.push(m);
+      currentEnd = m.end;
+    }
+  }
+
+  const elements: React.ReactNode[] = [];
+  let lastIndex = 0;
+
+  const colorStyles: Record<string, string> = {
+    amber: 'bg-amber-200/80 dark:bg-amber-500/40 text-amber-950 dark:text-amber-100 rounded-[2px] px-0.5 border-b border-amber-400/60',
+    lavender: 'bg-indigo-200/80 dark:bg-indigo-500/40 text-indigo-950 dark:text-indigo-100 rounded-[2px] px-0.5 border-b border-indigo-400/60',
+    mint: 'bg-emerald-200/80 dark:bg-emerald-500/40 text-emerald-950 dark:text-emerald-100 rounded-[2px] px-0.5 border-b border-emerald-400/60',
+    rose: 'bg-rose-200/80 dark:bg-rose-500/40 text-rose-950 dark:text-rose-100 rounded-[2px] px-0.5 border-b border-rose-400/60',
+  };
+
+  nonOverlapping.forEach((m, i) => {
+    if (m.start > lastIndex) {
+      elements.push(text.substring(lastIndex, m.start));
+    }
+    const chunk = text.substring(m.start, m.end);
+    const colorClass = colorStyles[m.highlight.color] || colorStyles.amber;
+    elements.push(
+      <mark
+        key={`hl-${i}`}
+        className={`font-inherit ${colorClass} transition-colors inline`}
+        title={m.highlight.note ? `Note: ${m.highlight.note}` : 'Highlighted'}
+      >
+        {chunk}
+      </mark>
+    );
+    lastIndex = m.end;
+  });
+
+  if (lastIndex < text.length) {
+    elements.push(text.substring(lastIndex));
+  }
+
+  return elements;
+}
 
 interface Props {
   book: Book;
@@ -65,12 +140,14 @@ export const ContinuousPageView: React.FC<Props> = ({
 
   // Font family and sizing
   const fontStyle = {
-    fontFamily: settings.fontFamily,
-    fontSize: `${Math.max(18, settings.fontSize)}px`,
+    fontFamily: settings.fontFamily || 'Newsreader',
+    fontSize: `${settings.fontSize}px`,
     lineHeight: settings.lineHeight || 1.75,
     letterSpacing: `${settings.letterSpacing || 0}px`,
-    textAlign: settings.alignment as any,
+    textAlign: (settings.alignment === 'left' ? 'left' : 'justify') as any,
   };
+
+  const alignClass = settings.alignment === 'left' ? 'text-left' : 'text-justify realistic-book-text';
 
   // Max width container calculation
   const maxWidthClass = {
@@ -197,18 +274,19 @@ export const ContinuousPageView: React.FC<Props> = ({
               style={fontStyle}
             >
               {rawParagraphs.map((para, pIdx) => {
+                const pageHighlights = (book.highlights || []).filter(h => h.pageNumber === pageNum);
                 const isFirstParaOfChapter = pIdx === 0 && isChapterStart && settings.showDropCap !== false;
                 if (isFirstParaOfChapter) {
                   const firstLetter = para.charAt(0);
                   const restOfText = para.slice(1);
                   return (
-                    <p key={pIdx} className="leading-relaxed text-justify relative">
+                    <p key={pIdx} className={`leading-relaxed relative ${alignClass}`}>
                       <span
                         className={`float-left text-5xl sm:text-6xl font-editorial font-bold ${themeStyles.accent} pr-3 pt-1 leading-none select-none drop-shadow-xs`}
                       >
                         {firstLetter}
                       </span>
-                      {restOfText}
+                      {renderHighlightedText(restOfText, pageHighlights)}
                     </p>
                   );
                 }
@@ -216,11 +294,11 @@ export const ContinuousPageView: React.FC<Props> = ({
                 return (
                   <p
                     key={pIdx}
-                    className={`leading-relaxed text-justify ${
+                    className={`leading-relaxed ${alignClass} ${
                       settings.paragraphStyle === 'spaced' ? '' : pIdx === 0 && isChapterStart ? '' : 'book-indent-para'
                     }`}
                   >
-                    {para}
+                    {renderHighlightedText(para, pageHighlights)}
                   </p>
                 );
               })}

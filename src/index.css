@@ -79,15 +79,65 @@
   );
 }
 
-/* Realistic Book Paragraph Styles */
+/* Realistic Book Paragraph & Typography Formatting */
+.realistic-book-text {
+  text-align: justify;
+  text-justify: inter-word;
+  -webkit-hyphens: auto;
+  -moz-hyphens: auto;
+  -ms-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+  orphans: 2;
+  widows: 2;
+}
+
+/* Subtle fibrous paper grain overlay */
+.paper-fibers-texture {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Deckle edge rough cut paper trim */
+.deckle-edge-trim {
+  box-shadow: 
+    inset 0 0 10px rgba(0, 0, 0, 0.03),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 4px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Realistic stacked page edge rims */
+.stacked-page-edge-left {
+  background: repeating-linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.08) 0px,
+    rgba(255, 255, 255, 0.3) 1px,
+    rgba(0, 0, 0, 0.06) 2px,
+    rgba(0, 0, 0, 0.02) 3px
+  );
+  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.15);
+}
+
+.stacked-page-edge-right {
+  background: repeating-linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.08) 0px,
+    rgba(255, 255, 255, 0.3) 1px,
+    rgba(0, 0, 0, 0.06) 2px,
+    rgba(0, 0, 0, 0.02) 3px
+  );
+  box-shadow: inset 2px 0 4px rgba(0, 0, 0, 0.15);
+}
+
 .book-indent-para:not(:first-of-type) {
-  text-indent: 1.85em;
-  margin-bottom: 0.15em;
+  text-indent: 1.5em;
+  margin-bottom: 0.25em;
 }
 
 .book-indent-para:first-of-type {
   text-indent: 0;
-  margin-bottom: 0.25em;
+  margin-bottom: 0.35em;
 }
 
 /* Dog-ear corner fold effect */
@@ -99,6 +149,52 @@
 .st-page-flip-book {
   background-color: transparent !important;
   perspective: 2500px;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.book-pages-wrapper {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.stf__parent {
+  position: relative !important;
+  display: block !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+}
+
+.stf__wrapper {
+  position: relative !important;
+  margin: 0 auto !important;
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.3) !important;
+}
+
+.stf__block {
+  position: absolute !important;
+  overflow: hidden !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.stf__item {
+  width: 100% !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.realistic-page {
+  width: 100% !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .st-book-page {

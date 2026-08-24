@@ -13,8 +13,13 @@ export const KeyboardShortcutsModal: React.FC<Props> = ({ isOpen, onClose }) => 
     { key: '→ / Space / PgDn', desc: 'Turn to next page' },
     { key: '← / PgUp', desc: 'Turn to previous page' },
     { key: 'B', desc: 'Bookmark current page' },
+    { key: 'Z', desc: 'Toggle edge-to-edge Focus Mode' },
     { key: 'F', desc: 'Toggle fullscreen mode' },
-    { key: 'Esc', desc: 'Exit fullscreen or close' },
+    { key: 'T', desc: 'Open Table of Contents' },
+    { key: 'S', desc: 'Open Reading Settings' },
+    { key: 'V', desc: 'Toggle Speech Audio narration' },
+    { key: '/', desc: 'Search within book' },
+    { key: 'Esc', desc: 'Close dialogs or exit Focus Mode' },
     { key: '⌘ + K / Ctrl + K', desc: 'Instant search palette' },
   ];
 

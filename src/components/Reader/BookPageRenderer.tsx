@@ -87,17 +87,19 @@ export const BookPageRenderer: React.FC<BookPageRendererProps> = ({
 
   // Font styling
   const fontStyle = {
-    fontFamily: settings.fontFamily,
-    fontSize: `${Math.max(16, settings.fontSize)}px`,
+    fontFamily: settings.fontFamily || 'Newsreader',
+    fontSize: `${settings.fontSize}px`,
     lineHeight: settings.lineHeight || 1.75,
     letterSpacing: `${settings.letterSpacing || 0}px`,
-    textAlign: settings.alignment as any,
+    textAlign: (settings.alignment === 'left' ? 'left' : 'justify') as any,
   };
 
+  const alignClass = settings.alignment === 'left' ? 'text-left' : 'text-justify realistic-book-text';
+
   const paddingClass = {
-    compact: 'p-5 sm:p-7 md:p-8',
-    normal: 'p-6 sm:p-9 md:p-12',
-    spacious: 'p-8 sm:p-12 md:p-14',
+    compact: 'p-4 sm:p-6 md:p-8',
+    normal: 'p-4 sm:p-7 md:p-10',
+    spacious: 'p-5 sm:p-9 md:p-12',
   }[settings.margins || 'normal'];
 
   const handleMouseUp = () => {
@@ -111,14 +113,14 @@ export const BookPageRenderer: React.FC<BookPageRendererProps> = ({
   if (isOutOfRange) {
     return (
       <div
-        className={`w-full h-full min-h-[580px] sm:min-h-[680px] ${themeStyles.card} rounded-[20px] flex flex-col items-center justify-center p-8 select-none ${className}`}
+        className={`w-full h-full min-h-[480px] sm:min-h-[560px] md:min-h-[640px] ${themeStyles.card} rounded-[20px] flex flex-col items-center justify-center p-6 sm:p-8 select-none ${className}`}
         style={{ background: themeStyles.gutter }}
       >
         <div className="text-center space-y-3 opacity-35">
           <div className="w-12 h-12 rounded-full border border-current flex items-center justify-center mx-auto text-lg font-serif">
             ❦
           </div>
-          <p className="font-editorial text-xl">{pageNumber < 1 ? 'Beginning of Volume' : 'End of Volume'}</p>
+          <p className="font-editorial text-lg sm:text-xl">{pageNumber < 1 ? 'Beginning of Volume' : 'End of Volume'}</p>
           <p className="text-xs font-mono">{book.title}</p>
         </div>
       </div>
@@ -128,7 +130,7 @@ export const BookPageRenderer: React.FC<BookPageRendererProps> = ({
   return (
     <div
       onMouseUp={handleMouseUp}
-      className={`w-full h-full min-h-[580px] sm:min-h-[680px] ${paddingClass} ${
+      className={`w-full h-full min-h-[480px] sm:min-h-[560px] md:min-h-[640px] ${paddingClass} ${
         isBackFace ? themeStyles.backCard : themeStyles.card
       } rounded-[20px] flex flex-col justify-between relative overflow-hidden select-text transition-colors duration-200 ${className}`}
       style={{
@@ -217,7 +219,7 @@ export const BookPageRenderer: React.FC<BookPageRendererProps> = ({
               const firstLetter = para.charAt(0);
               const restOfText = para.slice(1);
               return (
-                <p key={idx} className="leading-relaxed text-justify relative">
+                <p key={idx} className={`leading-relaxed relative ${alignClass}`}>
                   <span className={`float-left text-4xl sm:text-5xl font-editorial font-bold ${themeStyles.accent} pr-2.5 pt-0.5 leading-none select-none drop-shadow-xs`}>
                     {firstLetter}
                   </span>
@@ -228,7 +230,7 @@ export const BookPageRenderer: React.FC<BookPageRendererProps> = ({
             return (
               <p
                 key={idx}
-                className={`leading-relaxed text-justify ${
+                className={`leading-relaxed ${alignClass} ${
                   settings.paragraphStyle === 'spaced' ? '' : (idx === 0 && isChapterStart ? '' : 'book-indent-para')
                 }`}
               >
